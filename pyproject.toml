@@ -1,0 +1,29 @@
+[project]
+name = "cyphermotive"
+version = "0.1.0"
+description = "CypherMotive - Cryptocurrency Tracking and Risk Assessment"
+
+[tool.uv.workspace]
+members = [
+    "services/forensics-api",
+    "services/address-service",
+    "services/risk-engine",
+    "services/osint-service",
+    "services/analytics-service",
+    "packages/shared-python-utils",
+    "pipeline/ingestion/btc-worker",
+    "pipeline/ingestion/eth-worker",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "PL"]
+ignore = ["PLR0913", "B008"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true

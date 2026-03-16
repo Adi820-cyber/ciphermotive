@@ -1,0 +1,187 @@
+version: "3.9"
+
+services:
+  # ─── Infrastructure (from docker-compose.infra.yml) ───
+  neo4j:
+    extends:
+      file: docker-compose.infra.yml
+      service: neo4j
+  postgres:
+    extends:
+      file: docker-compose.infra.yml
+      service: postgres
+  redis:
+    extends:
+      file: docker-compose.infra.yml
+      service: redis
+  mongodb:
+    extends:
+      file: docker-compose.infra.yml
+      service: mongodb
+  kafka:
+    extends:
+      file: docker-compose.infra.yml
+      service: kafka
+  zookeeper:
+    extends:
+      file: docker-compose.infra.yml
+      service: zookeeper
+  minio:
+    extends:
+      file: docker-compose.infra.yml
+      service: minio
+
+  # ─── Application Services (Python) ───
+  forensics-api:
+    build:
+      context: services/forensics-api
+    container_name: cm_forensics_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file: .env
+    depends_on: [ postgres, redis, neo4j ]
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 30s
+      retries: 5
+
+  address-service:
+    build:
+      context: .
+      dockerfile: services/address-service/Dockerfile
+    container_name: cm_address_service
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    env_file: .env
+    depends_on: [ postgres, redis, neo4j ]
+
+  risk-engine:
+    build:
+      context: .
+      dockerfile: services/risk-engine/Dockerfile
+    container_name: cm_risk_engine
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    env_file: .env
+    depends_on: [ postgres, redis, neo4j ]
+
+  osint-service:
+    build:
+      context: .
+      dockerfile: services/osint-service/Dockerfile
+    container_name: cm_osint_service
+    restart: unless-stopped
+    ports:
+      - "8005:8005"
+    env_file: .env
+    depends_on: [ mongodb, redis ]
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: services/analytics-service/Dockerfile
+    container_name: cm_analytics_service
+    restart: unless-stopped
+    ports:
+      - "8006:8006"
+    env_file: .env
+    depends_on: [ postgres, redis ]
+
+  # ─── Application Services (Node.js) ───
+  auth-service:
+    build:
+      context: services/auth-service
+    container_name: cm_auth_service
+    restart: unless-stopped
+    ports:
+      - "8007:8007"
+    env_file: .env
+    depends_on: [ postgres, redis ]
+
+  tx-tracer-service:
+    build:
+      context: services/tx-tracer-service
+    container_name: cm_tx_tracer_service
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    env_file: .env
+    depends_on: [ neo4j, redis ]
+
+  case-mgmt-service:
+    build:
+      context: services/case-mgmt-service
+    container_name: cm_case_mgmt_service
+    restart: unless-stopped
+    ports:
+      - "8004:8004"
+    env_file: .env
+    depends_on: [ postgres ]
+
+  notification-service:
+    build:
+      context: services/notification-service
+    container_name: cm_notification_service
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+    env_file: .env
+
+  websocket-server:
+    build:
+      context: services/websocket-server
+    container_name: cm_websocket_server
+    restart: unless-stopped
+    ports:
+      - "8009:8009"
+    env_file: .env
+
+  ingestion-worker:
+    build:
+      context: pipeline/ingestion
+    container_name: cm_ingestion_worker
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [ redis ]
+
+  # ─── Frontend ───
+  web:
+    build:
+      context: apps/web
+    container_name: cm_web
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on: [ forensics-api, auth-service ]
+
+  kong:
+    image: kong:3.4
+    container_name: cm_gateway
+    volumes:
+      - ./infra/kong:/usr/local/kong/declarative
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /usr/local/kong/declarative/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+      - "8443:8443"
+      - "8002:8001" # Admin API
+    restart: unless-stopped
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
+  postgres_data:
+  redis_data:
+  mongo_data:
+  es_data:
+  minio_data:

@@ -1,0 +1,71 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: forensics-api
+    url: http://forensics-api:8000
+    routes:
+      - name: forensics-route
+        paths:
+          - /api/v1/forensics
+  - name: address-service
+    url: http://address-service:8001
+    routes:
+      - name: address-route
+        paths:
+          - /api/v1/addresses
+  - name: tx-tracer-service
+    url: http://tx-tracer-service:8002
+    routes:
+      - name: tracer-route
+        paths:
+          - /api/v1/trace
+  - name: risk-engine
+    url: http://risk-engine:8003
+    routes:
+      - name: risk-route
+        paths:
+          - /api/v1/risk
+  - name: case-mgmt-service
+    url: http://case-mgmt-service:8004
+    routes:
+      - name: case-route
+        paths:
+          - /api/v1/cases
+  - name: osint-service
+    url: http://osint-service:8005
+    routes:
+      - name: osint-route
+        paths:
+          - /api/v1/osint
+  - name: analytics-service
+    url: http://analytics-service:8006
+    routes:
+      - name: analytics-route
+        paths:
+          - /api/v1/analytics
+  - name: auth-service
+    url: http://auth-service:8007
+    routes:
+      - name: auth-route
+        paths:
+          - /api/v1/auth
+  - name: notification-service
+    url: http://notification-service:8008
+    routes:
+      - name: notification-route
+        paths:
+          - /api/v1/alerts
+          - /api/v1/notify
+  - name: websocket-server
+    url: http://websocket-server:8009
+    routes:
+      - name: websocket-route
+        paths:
+          - /ws
+          - /socket.io
+        protocols:
+          - http
+          - https
+          - ws
+          - wss

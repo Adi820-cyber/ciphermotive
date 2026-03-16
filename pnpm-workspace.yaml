@@ -1,0 +1,9 @@
+packages:
+  - "apps/*"
+  - "services/tx-tracer-service"
+  - "services/case-mgmt-service"
+  - "services/auth-service"
+  - "services/notification-service"
+  - "services/websocket-server"
+  - "packages/*"
+  - "e2e"
